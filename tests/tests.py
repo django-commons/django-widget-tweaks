@@ -548,6 +548,10 @@ class RenderFieldTagFieldReuseTest(TestCase):
         with self.assertRaises(TemplateSyntaxError):
             render_form("""{% render_field form.simple foo="bar"baz %}""")
 
+    def test_attribute_without_a_value_is_an_error(self):
+        with self.assertRaises(TemplateSyntaxError):
+            render_form("{% render_field form.simple foo %}")
+
     def test_unclosed_quote_is_an_error(self):
         with self.assertRaises(TemplateSyntaxError):
             render_form("""{% render_field form.simple foo="bar %}""")
@@ -581,6 +585,10 @@ class RenderFieldTagBooleanAttributeTest(TestCase):
         assertIn(" checked ", res)
         res = render_form("{% render_field form.flag checked=False %}")
         assertNotIn("checked", res)
+
+    def test_boolean_without_field(self):
+        res = render_form("{% render_field form.nothing checked=True %}")
+        self.assertEqual(res, "")
 
     def test_quoted_boolean_is_a_string(self):
         res = render_form('{% render_field form.simple aria-hidden="False" %}')
