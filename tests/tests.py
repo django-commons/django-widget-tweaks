@@ -176,6 +176,48 @@ class FieldReuseTest(TestCase):
         self.assertEqual(res.count("bar"), 1)
 
 
+class TweakedFieldReuseTest(TestCase):
+    def test_filter_result_rendered_twice(self):
+        res = render_form(
+            '{% with field=form.simple|attr:"foo:bar" %}'
+            "{{ field }}{{ field }}{% endwith %}{{ form.simple }}"
+        )
+        self.assertEqual(res.count('foo="bar"'), 2)
+        self.assertEqual(res.count("<input"), 3)
+
+    def test_chained_filter_result_rendered_twice(self):
+        res = render_form(
+            '{% with field=form.simple|attr:"foo:bar"|add_class:"baz" %}'
+            "{{ field }}{{ field }}{% endwith %}"
+        )
+        self.assertEqual(res.count('foo="bar"'), 2)
+        self.assertEqual(res.count('class="baz"'), 2)
+
+    def test_filter_result_passed_to_tag_twice(self):
+        res = render_form(
+            '{% with field=form.simple|attr:"foo:bar" %}'
+            '{% render_field field class="a" %}{% render_field field class="b" %}'
+            "{% endwith %}"
+        )
+        self.assertEqual(res.count('foo="bar"'), 2)
+        self.assertEqual(res.count('class="a"'), 1)
+        self.assertEqual(res.count('class="b"'), 1)
+
+
+class HiddenInitialTest(TestCase):
+    def test_hidden_initial_is_not_tweaked(self):
+        res = render_field("with_initial", "attr", "id:foo", "add_class", "bar")
+        self.assertEqual(res.count('id="foo"'), 1)
+        self.assertEqual(res.count('class="bar"'), 1)
+        assertIn('id="initial-id_with_initial"', res)
+
+    def test_hidden_initial_with_render_field(self):
+        res = render_form('{% render_field form.with_initial id="foo" class+="bar" %}')
+        self.assertEqual(res.count('id="foo"'), 1)
+        self.assertEqual(res.count('class="bar"'), 1)
+        assertIn('id="initial-id_with_initial"', res)
+
+
 class InputTypeReuseTest(TestCase):
     def test_filter_does_not_change_later_renderings(self):
         res = render_form('{{ form.simple|attr:"type:email" }}{{ form.simple }}')
@@ -203,6 +245,15 @@ class InputTypeReuseTest(TestCase):
         render_form('{% render_field form.simple type="email" %}', form=form)
         render_form('{{ form.simple|attr:"type:email" }}', form=form)
         self.assertEqual(form.fields["simple"].widget.input_type, "text")
+
+    def test_other_widgets_keep_their_type(self):
+        res = render_form(
+            '{% with field=form.simple|attr:"type:email" %}'
+            "{{ field.as_hidden }}{{ field.as_textarea }}{{ field }}{% endwith %}"
+        )
+        self.assertEqual(res.count('type="hidden"'), 1)
+        self.assertEqual(res.count("<textarea"), 1)
+        self.assertEqual(res.count('type="email"'), 1)
 
     def test_hidden_initial_keeps_its_type(self):
         res = render_field("with_initial", "attr", "type:email")
@@ -615,3 +666,32 @@ class RadioFieldTest(TestCase):
         self.assertEqual(res.count("id_2"), 1)
         self.assertEqual(res.count("c_1"), 1)
         self.assertEqual(res.count("c_2"), 1)
+
+    def test_choice_rendered_twice(self):
+        res = render_form(
+            '{% with choice=form.radio.0|attr:"foo:bar" %}'
+            "{{ choice }}|{{ choice }}{% endwith %}"
+        )
+        first, second = res.split("|")
+        self.assertEqual(first, second)
+        assertIn('foo="bar"', first)
+
+    def test_choices_are_not_changed(self):
+        res = render_form(
+            '{% for choice in form.radio %}{{ choice|add_class:"foo" }}{% endfor %}'
+            '{% for choice in form.radio %}{{ choice|add_class:"foo" }}{% endfor %}'
+            "{% for choice in form.radio %}{{ choice.tag }}{% endfor %}"
+        )
+        self.assertEqual(res.count('class="foo"'), 4)
+        self.assertEqual(res.count("<input"), 6)
+
+    def test_replace_type(self):
+        res = render_choice_field("radio", 0, "attr", "type:checkbox")
+        assertIn('type="checkbox"', res)
+        assertNotIn('type="radio"', res)
+
+    def test_chaining(self):
+        res = render_choice_field("radio", 0, "add_class", "foo", "add_class", "bar")
+        assertIn('class="bar foo"', res)
+        res = render_choice_field("radio", 0, "attr", "foo:1", "attr", "foo:2")
+        assertIn('foo="1"', res)
