@@ -31,35 +31,26 @@ def _process_field_attribute_value(field, attribute, value, process):
     # render_field calls this without the silence_without_field decorator
     if not field:
         return ""
-    field = copy(field)
-
     if not hasattr(field, "as_widget"):
-        old_tag = field.tag
+        return _tweak_choice(field, (process, attribute, value))
 
-        def tag(self, wrap_label=False):  # pylint: disable=unused-argument
-            attrs = self.data["attrs"]
-            process(self.parent_widget, attrs, attribute, value)
-            html = old_tag(wrap_label=False)
-            self.tag = old_tag
-            return html
-
-        field.tag = types.MethodType(tag, field)
-        return field
-
-    # decorate field.as_widget method with updated attributes
-    old_as_widget = field.as_widget
+    # Decorate field.as_widget method with updated attributes. The decorated
+    # function is called with the field that is rendered, which is a later
+    # copy of this one when filters are chained.
+    field = copy(field)
+    old_as_widget = field.as_widget.__func__
 
     def as_widget(self, widget=None, attrs=None, only_initial=False):
+        if only_initial:
+            # the hidden input for the initial value of the field stays as it is
+            return old_as_widget(self, widget, attrs, only_initial)
         attrs = attrs or {}
         process(widget or self.field.widget, attrs, attribute, value)
-        if attribute == "type":
-            del attrs["type"]
-            with _input_type(self.field.widget, value):
-                html = old_as_widget(widget, attrs, only_initial)
-        else:
-            html = old_as_widget(widget, attrs, only_initial)
-        self.as_widget = old_as_widget
-        return html
+        if attribute != "type":
+            return old_as_widget(self, widget, attrs, only_initial)
+        del attrs["type"]
+        with _input_type(self.field.widget, value):
+            return old_as_widget(self, widget, attrs, only_initial)
 
     field.as_widget = types.MethodType(as_widget, field)
     return field
@@ -83,6 +74,31 @@ def _input_type(widget, input_type):
             del widget.input_type
         else:
             widget.input_type = old_input_type
+
+
+def _tweak_choice(choice, tweak):
+    """
+    Tweak one choice of a field (a BoundWidget), such as one radio button.
+
+    Django caches the choices of a field, so the attributes are changed in a
+    copy of the data of the choice. The tweaks start from the original data
+    and the latest one is applied first, as it is for a whole field.
+    """
+    choice = copy(choice)
+    choice.tweaks = [tweak, *getattr(choice, "tweaks", [])]
+    choice.untweaked_data = getattr(choice, "untweaked_data", choice.data)
+    attrs = dict(choice.untweaked_data["attrs"])
+    choice.data = {**choice.untweaked_data, "attrs": attrs}
+    for process, attribute, value in choice.tweaks:
+        process(choice.parent_widget, attrs, attribute, value)
+        if attribute == "type":
+            choice.data["type"] = attrs.pop("type")
+
+    def tag(wrap_label=False):  # pylint: disable=unused-argument
+        return type(choice).tag(choice, wrap_label=False)
+
+    choice.tag = tag
+    return choice
 
 
 def _set_attr_process(

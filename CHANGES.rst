@@ -10,6 +10,12 @@ Unreleased
   ``placeholder=_("Name")`` (#23).
 * Changing the input type with ``render_field`` or ``attr`` no longer changes
   the type in later renderings of the same field (#41).
+* A field that was changed with a filter keeps the change when it is rendered
+  more than once, for example when it is passed to an included template that
+  another tool renders first (#48).
+* Filters on one choice of a field, such as a radio button, no longer change
+  the choice in later renderings, and ``attr:"type:..."`` replaces its type
+  instead of adding a second ``type`` attribute.
 * ``render_field`` raises ``TemplateSyntaxError`` for text after the closing
   quote of a value, such as ``title="a"b``. It was silently dropped.
 
