@@ -1,8 +1,8 @@
 Changes
 =======
 
-Unreleased
-----------
+1.7.0 (2026-12-13)
+------------------
 
 * ``render_field`` accepts every value that the Django template language
   does: quotes inside a quoted value (#160), filters with a quoted argument
