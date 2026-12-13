@@ -153,6 +153,42 @@ class CustomizedWidgetTest(TestCase):
         res = render_field("with_attrs", "remove_attr", "foo")
         assertNotIn("foo", res)
 
+    def test_remove_attr_keeps_other_attrs(self):
+        res = render_field("with_attrs", "remove_attr", "foo")
+        assertIn('egg="spam"', res)
+        assertIn('id="id_with_attrs"', res)
+
+    def test_remove_attr_does_not_change_the_form(self):
+        res = render_form(
+            '{{ form.with_attrs|remove_attr:"foo" }}{{ form.with_attrs }}'
+        )
+        self.assertEqual(res.count('foo="baz"'), 1)
+
+    def test_remove_required(self):
+        res = render_form('{{ form.simple|remove_attr:"required" }}{{ form.simple }}')
+        self.assertEqual(res.count("required"), 1)
+        self.assertEqual(res.count("<input"), 2)
+
+    def test_remove_attr_chaining(self):
+        res = render_field("with_cls", "remove_attr", "class", "add_class", "foo")
+        assertIn('class="foo"', res)
+        res = render_field("with_cls", "add_class", "foo", "remove_attr", "class")
+        assertIn('class="foo"', res)
+        res = render_field("simple", "attr", "foo:bar", "remove_attr", "required")
+        assertIn('foo="bar"', res)
+        assertNotIn("required", res)
+        res = render_field("simple", "remove_attr", "required", "attr", "type:email")
+        assertIn('type="email"', res)
+        assertNotIn("required", res)
+
+    def test_remove_attr_with_render_field(self):
+        res = render_form(
+            '{% render_field form.with_attrs|remove_attr:"foo" class+="bar" %}'
+        )
+        assertNotIn("foo", res)
+        assertIn('class="bar"', res)
+        assertIn('egg="spam"', res)
+
 
 class FieldReuseTest(TestCase):
     def test_field_double_rendering_simple(self):
@@ -216,6 +252,12 @@ class HiddenInitialTest(TestCase):
         self.assertEqual(res.count('id="foo"'), 1)
         self.assertEqual(res.count('class="bar"'), 1)
         assertIn('id="initial-id_with_initial"', res)
+
+    def test_hidden_initial_with_remove_attr(self):
+        res = render_field("with_initial", "remove_attr", "required", "attr", "a:b")
+        assertNotIn("required", res)
+        self.assertEqual(res.count('a="b"'), 1)
+        assertIn('type="hidden" name="initial-with_initial"', res)
 
 
 class InputTypeReuseTest(TestCase):
@@ -695,3 +737,9 @@ class RadioFieldTest(TestCase):
         assertIn('class="bar foo"', res)
         res = render_choice_field("radio", 0, "attr", "foo:1", "attr", "foo:2")
         assertIn('foo="1"', res)
+
+    def test_remove_attr(self):
+        res = render_choice_field("radio", 0, "remove_attr", "required")
+        assertIn('id="id_radio_0"', res)
+        assertNotIn("required", res)
+        assertIn("required", render_form("{{ form.radio.0 }}"))

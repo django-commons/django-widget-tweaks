@@ -192,6 +192,12 @@ Example:
     <!-- removes autofocus attribute from field element -->
     {{ form.title|remove_attr:"autofocus" }}
 
+    <!-- removes the required attribute that Django adds to a required field -->
+    {{ form.title|remove_attr:"required" }}
+
+The attribute is removed from what the filter returns. The form field itself
+is not changed, so ``{{ form.title }}`` still renders the attribute.
+
 add_label_class
 ---------------
 

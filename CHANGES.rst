@@ -16,6 +16,11 @@ Unreleased
 * Filters on one choice of a field, such as a radio button, no longer change
   the choice in later renderings, and ``attr:"type:..."`` replaces its type
   instead of adding a second ``type`` attribute.
+* ``remove_attr`` removes the ``required`` attribute that Django adds to
+  required fields (#105), and it works on one choice of a field.
+* ``remove_attr`` no longer deletes the attribute from the widget of the form.
+  It is removed from the field that the filter returns, as with the other
+  filters; a later ``{{ form.field }}`` renders the attribute again.
 * ``render_field`` raises ``TemplateSyntaxError`` for text after the closing
   quote of a value, such as ``title="a"b``. It was silently dropped.
 

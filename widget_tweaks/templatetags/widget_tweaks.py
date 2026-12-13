@@ -300,6 +300,25 @@ class FieldAttributeNode(Node):
 @register.filter("remove_attr")
 @silence_without_field
 def remove_attr(field, attr):
-    if attr in field.field.widget.attrs:
-        del field.field.widget.attrs[attr]
+    def process(widget, attrs, attribute, value):  # pylint: disable=unused-argument
+        attrs.pop(attribute, None)
+
+    if not hasattr(field, "as_widget"):
+        return _tweak_choice(field, (process, attr, None))
+
+    # Render the field with a copy of its widget that does not have the
+    # attribute, so that the form keeps its widget as it is. The filters that
+    # are applied after this one read the attributes of the copy as well.
+    widget = copy(field.field.widget)
+    widget.attrs = {k: v for k, v in widget.attrs.items() if k != attr}
+    if attr == "required":
+        # Django adds this attribute itself when it renders a required field.
+        widget.use_required_attribute = lambda initial: False
+    field = copy(field)
+    field.field = copy(field.field)
+    field.field.widget = widget
+    if "as_widget" in vars(field):
+        # A filter that was applied before this one decorated as_widget for
+        # the field as it was then.
+        field.as_widget = types.MethodType(field.as_widget.__func__, field)
     return field
