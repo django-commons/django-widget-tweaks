@@ -1,5 +1,6 @@
 import re
 import types
+from contextlib import contextmanager
 from copy import copy
 from django.template import Library, Node, TemplateSyntaxError
 
@@ -51,15 +52,37 @@ def _process_field_attribute_value(field, attribute, value, process):
     def as_widget(self, widget=None, attrs=None, only_initial=False):
         attrs = attrs or {}
         process(widget or self.field.widget, attrs, attribute, value)
-        if attribute == "type":  # change the Input type
-            self.field.widget.input_type = value
+        if attribute == "type":
             del attrs["type"]
-        html = old_as_widget(widget, attrs, only_initial)
+            with _input_type(self.field.widget, value):
+                html = old_as_widget(widget, attrs, only_initial)
+        else:
+            html = old_as_widget(widget, attrs, only_initial)
         self.as_widget = old_as_widget
         return html
 
     field.as_widget = types.MethodType(as_widget, field)
     return field
+
+
+@contextmanager
+def _input_type(widget, input_type):
+    """
+    Change the input type of a widget while a field is rendered.
+
+    The widget belongs to the form, so it gets its type back for the next
+    time the field is rendered.
+    """
+    missing = object()
+    old_input_type = vars(widget).get("input_type", missing)
+    widget.input_type = input_type
+    try:
+        yield
+    finally:
+        if old_input_type is missing:
+            del widget.input_type
+        else:
+            widget.input_type = old_input_type
 
 
 def _set_attr_process(
@@ -239,20 +262,17 @@ class FieldAttributeNode(Node):
                 bounded_field, f"class:{context['WIDGET_REQUIRED_CLASS']}"
             )
         for k, v in self.set_attrs:
-            if k == "type":
-                bounded_field.field.widget.input_type = v.resolve(context)
+            value = v.resolve(context)
+            if isinstance(value, bool):
+                # Django renders True as the bare attribute and leaves the
+                # attribute out for False.
+                bounded_field = _process_field_attribute_value(
+                    bounded_field, k.replace("::", ":"), value, _set_attr_process
+                )
             else:
-                value = v.resolve(context)
-                if isinstance(value, bool):
-                    # Django renders True as the bare attribute and leaves
-                    # the attribute out for False.
-                    bounded_field = _process_field_attribute_value(
-                        bounded_field, k.replace("::", ":"), value, _set_attr_process
-                    )
-                else:
-                    # Formatting gives a plain string, which is escaped when
-                    # the widget is rendered, even if the value is marked safe.
-                    bounded_field = set_attr(bounded_field, f"{k}:{value}")
+                # Formatting gives a plain string, which is escaped when the
+                # widget is rendered, even if the value is marked safe.
+                bounded_field = set_attr(bounded_field, f"{k}:{value}")
         for k, v in self.append_attrs:
             bounded_field = append_attr(bounded_field, f"{k}:{v.resolve(context)}")
         return str(bounded_field)

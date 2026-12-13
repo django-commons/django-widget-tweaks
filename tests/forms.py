@@ -13,6 +13,7 @@ class MyForm(Form):
 
     simple = CharField()
     flag = forms.BooleanField(required=False)
+    with_initial = CharField(show_hidden_initial=True, initial="spam")
     with_attrs = CharField(widget=TextInput(attrs={"foo": "baz", "egg": "spam"}))
     with_cls = CharField(widget=TextInput(attrs={"class": "class0"}))
     date = forms.DateField(widget=SelectDateWidget(attrs={"egg": "spam"}))

@@ -8,6 +8,8 @@ Unreleased
   does: quotes inside a quoted value (#160), filters with a quoted argument
   such as ``value=day|date:"Y-m-d"`` (#99) and translated strings such as
   ``placeholder=_("Name")`` (#23).
+* Changing the input type with ``render_field`` or ``attr`` no longer changes
+  the type in later renderings of the same field (#41).
 * ``render_field`` raises ``TemplateSyntaxError`` for text after the closing
   quote of a value, such as ``title="a"b``. It was silently dropped.
 
