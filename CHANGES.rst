@@ -8,26 +8,34 @@ Unreleased
   does: quotes inside a quoted value (#160), filters with a quoted argument
   such as ``value=day|date:"Y-m-d"`` (#99) and translated strings such as
   ``placeholder=_("Name")`` (#23).
+* ``render_field`` renders an attribute that is ``True`` without a value and
+  leaves out an attribute that is ``False``, so ``checked=False`` no longer
+  renders ``checked="False"`` (#104). Quoted values such as ``"False"`` are
+  rendered as before.
 * Changing the input type with ``render_field`` or ``attr`` no longer changes
   the type in later renderings of the same field (#41).
 * A field that was changed with a filter keeps the change when it is rendered
   more than once, for example when it is passed to an included template that
   another tool renders first (#48).
+* The hidden input of a field with ``show_hidden_initial`` is rendered as it
+  is. With chained filters it could get the attributes of the field, such as
+  the same ``id``.
 * Filters on one choice of a field, such as a radio button, no longer change
   the choice in later renderings, and ``attr:"type:..."`` replaces its type
   instead of adding a second ``type`` attribute.
 * ``remove_attr`` removes the ``required`` attribute that Django adds to
   required fields (#105), and it works on one choice of a field.
+
+Changes that can need a template update:
+
 * ``remove_attr`` no longer deletes the attribute from the widget of the form.
   It is removed from the field that the filter returns, as with the other
   filters; a later ``{{ form.field }}`` renders the attribute again.
 * ``render_field`` raises ``TemplateSyntaxError`` for text after the closing
   quote of a value, such as ``title="a"b``. It was silently dropped.
-
-* ``render_field`` renders an attribute that is ``True`` without a value and
-  leaves out an attribute that is ``False``, so ``checked=False`` no longer
-  renders ``checked="False"`` (#104). Quoted values such as ``"False"`` are
-  rendered as before.
+* ``render_field`` with an unquoted ``True`` or ``False``, or a variable that
+  is one, used to render ``attr="True"`` and ``attr="False"``. Quote the value
+  to keep that.
 
 1.6.0 (2026-11-21)
 ------------------
