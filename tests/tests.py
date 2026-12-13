@@ -176,6 +176,53 @@ class FieldReuseTest(TestCase):
         self.assertEqual(res.count("bar"), 1)
 
 
+class InputTypeReuseTest(TestCase):
+    def test_filter_does_not_change_later_renderings(self):
+        res = render_form('{{ form.simple|attr:"type:email" }}{{ form.simple }}')
+        self.assertEqual(res.count('type="email"'), 1)
+        self.assertEqual(res.count('type="text"'), 1)
+
+    def test_tag_does_not_change_later_renderings(self):
+        res = render_form(
+            '{% render_field form.simple type="email" %}'
+            "{% render_field form.simple %}{{ form.simple }}"
+        )
+        self.assertEqual(res.count('type="email"'), 1)
+        self.assertEqual(res.count('type="text"'), 2)
+
+    def test_tag_changes_type_twice(self):
+        res = render_form(
+            '{% render_field form.simple type="email" %}'
+            '{% render_field form.simple id="other" type="hidden" %}'
+        )
+        self.assertEqual(res.count('type="email"'), 1)
+        self.assertEqual(res.count('type="hidden"'), 1)
+
+    def test_widget_of_the_form_is_not_changed(self):
+        form = MyForm()
+        render_form('{% render_field form.simple type="email" %}', form=form)
+        render_form('{{ form.simple|attr:"type:email" }}', form=form)
+        self.assertEqual(form.fields["simple"].widget.input_type, "text")
+
+    def test_hidden_initial_keeps_its_type(self):
+        res = render_field("with_initial", "attr", "type:email")
+        assertIn('type="email" name="with_initial"', res)
+        assertIn('type="hidden" name="initial-with_initial"', res)
+        res = render_form('{% render_field form.with_initial type="email" %}')
+        assertIn('type="email" name="with_initial"', res)
+        assertIn('type="hidden" name="initial-with_initial"', res)
+
+    def test_first_type_wins(self):
+        res = render_field("simple", "attr", "type:email", "attr", "type:url")
+        assertIn('type="email"', res)
+        res = render_form('{% render_field form.simple|attr:"type:email" type="url" %}')
+        assertIn('type="email"', res)
+
+    def test_tag_type_without_field(self):
+        res = render_form('{% render_field form.nothing type="email" %}')
+        self.assertEqual(res, "")
+
+
 class SimpleRenderFieldTagTest(TestCase):
     def test_missing_field_argument(self):
         with self.assertRaisesRegex(
