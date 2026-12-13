@@ -27,7 +27,7 @@ def _process_field_attributes(field, attr, process):
 
 
 def _process_field_attribute_value(field, attribute, value, process):
-    # mirrors silence_without_field's guard, needed here since render_field calls this directly
+    # render_field calls this without the silence_without_field decorator
     if not field:
         return ""
     field = copy(field)
@@ -244,20 +244,19 @@ class FieldAttributeNode(Node):
             if k == "type":
                 bounded_field.field.widget.input_type = v.resolve(context)
             else:
-                # pass the resolved value through as-is, not stringified, so e.g. checked=False stays a bool
-                bounded_field = _process_field_attribute_value(
-                    bounded_field,
-                    k.replace("::", ":"),
-                    v.resolve(context),
-                    _set_attr_process,
-                )
+                value = v.resolve(context)
+                if isinstance(value, bool):
+                    # Django renders True as the bare attribute and leaves
+                    # the attribute out for False.
+                    bounded_field = _process_field_attribute_value(
+                        bounded_field, k.replace("::", ":"), value, _set_attr_process
+                    )
+                else:
+                    # Formatting gives a plain string, which is escaped when
+                    # the widget is rendered, even if the value is marked safe.
+                    bounded_field = set_attr(bounded_field, f"{k}:{value}")
         for k, v in self.append_attrs:
-            bounded_field = _process_field_attribute_value(
-                bounded_field,
-                k.replace("::", ":"),
-                v.resolve(context),
-                _append_attr_process,
-            )
+            bounded_field = append_attr(bounded_field, f"{k}:{v.resolve(context)}")
         return str(bounded_field)
 
 

@@ -1,6 +1,14 @@
 Changes
 =======
 
+Unreleased
+----------
+
+* ``render_field`` renders an attribute that is ``True`` without a value and
+  leaves out an attribute that is ``False``, so ``checked=False`` no longer
+  renders ``checked="False"`` (#104). Quoted values such as ``"False"`` are
+  rendered as before.
+
 1.6.0 (2026-11-21)
 ------------------
 

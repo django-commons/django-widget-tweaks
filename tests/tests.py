@@ -1,6 +1,7 @@
 from unittest import TestCase
 
 from django.template import TemplateSyntaxError
+from django.utils.safestring import mark_safe
 
 from .forms import (
     render_field,
@@ -375,6 +376,47 @@ class RenderFieldTagBooleanAttributeTest(TestCase):
             "{% render_field form.flag checked=is_checked %}", is_checked=False
         )
         assertNotIn("checked", res)
+
+    def test_literal_booleans(self):
+        res = render_form("{% render_field form.flag checked=True %}")
+        assertIn(" checked ", res)
+        res = render_form("{% render_field form.flag checked=False %}")
+        assertNotIn("checked", res)
+
+    def test_quoted_boolean_is_a_string(self):
+        res = render_form('{% render_field form.simple aria-hidden="False" %}')
+        assertIn('aria-hidden="False"', res)
+
+    def test_appended_value_is_a_string(self):
+        res = render_form("{% render_field form.with_cls class+=number %}", number=5)
+        assertIn('class="class0 5"', res)
+        res = render_form("{% render_field form.with_cls class+=flag %}", flag=True)
+        assertIn('class="class0 True"', res)
+
+
+class RenderFieldTagEscapingTest(TestCase):
+    def test_literal_is_escaped(self):
+        res = render_form('{% render_field form.simple title="<a & b>" %}')
+        assertIn('title="&lt;a &amp; b&gt;"', res)
+
+    def test_safe_variable_is_escaped(self):
+        res = render_form(
+            "{% render_field form.simple title=value %}",
+            value=mark_safe('" onfocus="alert(1)'),
+        )
+        assertIn('title="&quot; onfocus=&quot;alert(1)"', res)
+
+    def test_safe_filter_is_escaped(self):
+        res = render_form(
+            "{% render_field form.simple title=value|safe %}", value='"><script>'
+        )
+        assertNotIn("<script>", res)
+
+    def test_appended_value_is_escaped(self):
+        res = render_form(
+            "{% render_field form.simple class+=value %}", value=mark_safe('a" b="c')
+        )
+        assertIn('class="a&quot; b=&quot;c"', res)
 
 
 class RenderFieldFilter_field_type_widget_type_Test(TestCase):
