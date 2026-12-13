@@ -4,6 +4,13 @@ Changes
 Unreleased
 ----------
 
+* ``render_field`` accepts every value that the Django template language
+  does: quotes inside a quoted value (#160), filters with a quoted argument
+  such as ``value=day|date:"Y-m-d"`` (#99) and translated strings such as
+  ``placeholder=_("Name")`` (#23).
+* ``render_field`` raises ``TemplateSyntaxError`` for text after the closing
+  quote of a value, such as ``title="a"b``. It was silently dropped.
+
 * ``render_field`` renders an attribute that is ``True`` without a value and
   leaves out an attribute that is ``False``, so ``checked=False`` no longer
   renders ``checked="False"`` (#104). Quoted values such as ``"False"`` are

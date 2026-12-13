@@ -1,3 +1,4 @@
+from datetime import date
 from unittest import TestCase
 
 from django.template import TemplateSyntaxError
@@ -368,6 +369,48 @@ class RenderFieldTagFieldReuseTest(TestCase):
         assertIn(
             ':class="{&quot;is-invalid&quot;: formFields.username.errors.length}"', res
         )
+
+    def test_quotes_in_expression(self):
+        res = render_form(
+            """{% render_field form.simple x-bind::required="makeRequired == 'yes'" %}"""
+        )
+        assertIn('x-bind:required="makeRequired == &#x27;yes&#x27;"', res)
+
+    def test_escaped_quotes(self):
+        res = render_form(r"""{% render_field form.simple title="a \"b\" c" %}""")
+        assertIn('title="a &quot;b&quot; c"', res)
+
+    def test_filter_with_quoted_argument(self):
+        res = render_form(
+            """{% render_field form.simple value=day|date:"Y-m-d" %}""",
+            day=date(2026, 1, 2),
+        )
+        assertIn('value="2026-01-02"', res)
+
+    def test_filter_argument_with_spaces(self):
+        res = render_form(
+            """{% render_field form.simple value=day|date:"j N Y" %}""",
+            day=date(2026, 1, 2),
+        )
+        assertIn('value="2 Jan. 2026"', res)
+        res = render_form(
+            """{% render_field form.simple title="a b"|default:"c d" %}"""
+        )
+        assertIn('title="a b"', res)
+
+    def test_translated_value(self):
+        res = render_form(
+            """{% render_field form.simple placeholder=_("Type here") %}"""
+        )
+        assertIn('placeholder="Type here"', res)
+
+    def test_text_after_closing_quote_is_an_error(self):
+        with self.assertRaises(TemplateSyntaxError):
+            render_form("""{% render_field form.simple foo="bar"baz %}""")
+
+    def test_unclosed_quote_is_an_error(self):
+        with self.assertRaises(TemplateSyntaxError):
+            render_form("""{% render_field form.simple foo="bar %}""")
 
 
 class RenderFieldTagUseTemplateVariableTest(TestCase):

@@ -170,15 +170,10 @@ ATTRIBUTE_RE = re.compile(
         \+?=
     )
     (?P<value>
-        "(?:[^"\\]|\\.)*"
-        |
-        '(?:[^'\\]|\\.)*'
-        |
-        [^\s]*
+        .*  # anything else in the tag argument: the template engine parses it
     )
-    \Z
 """,
-    re.VERBOSE | re.UNICODE,
+    re.VERBOSE | re.UNICODE | re.DOTALL,
 )
 
 

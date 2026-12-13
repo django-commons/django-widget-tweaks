@@ -79,8 +79,17 @@ Example:
     <!-- template variables can be used as attribute values -->
     {% render_field form.text placeholder=form.text.label %}
 
+    <!-- filters and translations can be used as well -->
+    {% render_field form.text placeholder=_("Your message") value=day|date:"Y-m-d" %}
+
     <!-- double colon -->
     {% render_field form.search_query v-bind::class="{active:isActive}" %}
+
+    <!-- quotes of the other kind can be used inside a quoted value -->
+    {% render_field form.search_query v-bind::class="{'active': isActive}" %}
+
+    <!-- True renders the attribute without a value and False leaves it out -->
+    {% render_field form.accept checked=is_accepted %}
 
 
 For fields rendered with ``{% render_field %}`` tag it is possible
