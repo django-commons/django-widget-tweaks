@@ -245,6 +245,19 @@ class FieldAttributeNode(Node):
 @register.filter("remove_attr")
 @silence_without_field
 def remove_attr(field, attr):
+    if attr == "required":
+        field = copy(field)
+        old_as_widget = field.as_widget
+
+        def as_widget(self, widget=None, attrs=None, only_initial=False):
+            widget = copy(widget or self.field.widget)
+            widget.use_required_attribute = lambda initial: False
+            attrs = {**(attrs or {}), "required": False}
+            return old_as_widget(widget, attrs, only_initial)
+
+        field.as_widget = types.MethodType(as_widget, field)
+        return field
+
     if attr in field.field.widget.attrs:
         del field.field.widget.attrs[attr]
     return field
