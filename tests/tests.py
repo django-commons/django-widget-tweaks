@@ -151,6 +151,19 @@ class CustomizedWidgetTest(TestCase):
         res = render_field("with_attrs", "remove_attr", "foo")
         assertNotIn("foo", res)
 
+    def test_remove_required_attr(self):
+        form = MyForm({})
+        res = render_field("simple", "remove_attr", "required", form=form)
+        assertIn('name="simple"', res)
+        assertNotIn("required", res)
+        assertIn("required", str(form["simple"]))
+        self.assertTrue(form.has_error("simple", "required"))
+
+    def test_remove_required_attr_after_add_class(self):
+        res = render_field("simple", "add_class", "input", "remove_attr", "required")
+        assertIn('class="input"', res)
+        assertNotIn("required", res)
+
 
 class FieldReuseTest(TestCase):
     def test_field_double_rendering_simple(self):

@@ -1,6 +1,11 @@
 Changes
 =======
 
+Unreleased
+----------
+
+* Let ``remove_attr:"required"`` remove the HTML attribute added by Django (#105)
+
 1.6.0 (2026-11-21)
 ------------------
 
