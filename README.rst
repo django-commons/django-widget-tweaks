@@ -6,13 +6,25 @@ django-widget-tweaks
    :target: https://github.com/django-commons/
    :alt: Django Commons
 
+.. image:: https://img.shields.io/github/stars/django-commons/django-widget-tweaks.svg?label=Stars&style=social
+   :target: https://github.com/django-commons/django-widget-tweaks
+   :alt: GitHub stars
+
 .. image:: https://img.shields.io/pypi/v/django-widget-tweaks.svg
    :target: https://pypi.org/project/django-widget-tweaks/
-   :alt: PyPI Version
+   :alt: PyPI release
+
+.. image:: https://img.shields.io/pypi/pyversions/django-widget-tweaks.svg
+   :target: https://pypi.org/project/django-widget-tweaks/
+   :alt: Supported Python versions
+
+.. image:: https://img.shields.io/pypi/frameworkversions/django/django-widget-tweaks.svg
+   :target: https://pypi.org/project/django-widget-tweaks/
+   :alt: Supported Django versions
 
 .. image:: https://github.com/django-commons/django-widget-tweaks/actions/workflows/test.yml/badge.svg
    :target: https://github.com/django-commons/django-widget-tweaks/actions/workflows/test.yml
-   :alt: GitHub Actions
+   :alt: Test
 
 Tweak the form field rendering in templates, not in python-level
 form definitions. Altering CSS classes and HTML attributes is supported.
