@@ -1,17 +1,19 @@
 Changes
 =======
 
-1.7.0 (2026-12-13)
+1.7.0 (2026-12-20)
 ------------------
 
 * ``render_field`` accepts every value that the Django template language
   does: quotes inside a quoted value (#160), filters with a quoted argument
   such as ``value=day|date:"Y-m-d"`` (#99) and translated strings such as
   ``placeholder=_("Name")`` (#23).
+  [Fire162]
 * ``render_field`` renders an attribute that is ``True`` without a value and
   leaves out an attribute that is ``False``, so ``checked=False`` no longer
   renders ``checked="False"`` (#104). Quoted values such as ``"False"`` are
   rendered as before.
+  [juneja-varun]
 * Changing the input type with ``render_field`` or ``attr`` no longer changes
   the type in later renderings of the same field (#41).
 * A field that was changed with a filter keeps the change when it is rendered
