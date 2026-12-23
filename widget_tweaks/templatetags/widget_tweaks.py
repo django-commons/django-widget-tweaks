@@ -156,6 +156,18 @@ def add_error_class(field, css_class):
     return field
 
 
+@register.filter("add_valid_class")
+@silence_without_field
+def add_valid_class(field, css_class):
+    if (
+        hasattr(field, "form")
+        and field.form.is_bound
+        and not (hasattr(field, "errors") and field.errors)
+    ):
+        return add_class(field, css_class)
+    return field
+
+
 @register.filter("add_required_class")
 @silence_without_field
 def add_required_class(field, css_class):
@@ -273,6 +285,9 @@ class FieldAttributeNode(Node):
             bounded_field = append_attr(
                 bounded_field, f'class:{context["WIDGET_ERROR_CLASS"]}'
             )
+        valid_class = context.get("WIDGET_VALID_CLASS")
+        if valid_class:
+            bounded_field = add_valid_class(bounded_field, valid_class)
         if field and field.required and "WIDGET_REQUIRED_CLASS" in context:
             bounded_field = append_attr(
                 bounded_field, f"class:{context['WIDGET_REQUIRED_CLASS']}"

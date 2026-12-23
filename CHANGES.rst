@@ -1,6 +1,13 @@
 Changes
 =======
 
+Unreleased
+----------
+
+* Added ``add_valid_class`` template filter and ``WIDGET_VALID_CLASS`` context
+  variable for ``{% render_field %}`` to add CSS classes to bound valid fields
+  (#126).
+
 1.7.0 (2026-12-20)
 ------------------
 

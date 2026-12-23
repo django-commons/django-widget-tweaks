@@ -103,6 +103,54 @@ class ErrorsTest(TestCase):
         res = render_field("simple", "add_error_attr", "aria-invalid:true", form=form)
         assertIn('aria-invalid="true"', res)
 
+    def test_valid_class_unbound(self):
+        res = render_field("simple", "add_valid_class", "is-valid")
+        assertNotIn('class="is-valid"', res)
+
+    def test_valid_class_bound_valid(self):
+        form = MyForm({"simple": "ok"})
+        res = render_field("simple", "add_valid_class", "is-valid", form=form)
+        assertIn('class="is-valid"', res)
+
+    def test_valid_class_preserves_existing_class(self):
+        form = MyForm({"with_cls": "ok"})
+        res = render_field("with_cls", "add_valid_class", "is-valid", form=form)
+        assertIn('class="class0 is-valid"', res)
+
+    def test_valid_class_bound_invalid(self):
+        form = self._err_form()
+        res = render_field("simple", "add_valid_class", "is-valid", form=form)
+        assertNotIn('class="is-valid"', res)
+
+    def test_valid_and_error_class_chaining(self):
+        valid_form = MyForm({"simple": "ok"})
+        valid_res = render_field(
+            "simple",
+            "add_error_class",
+            "is-invalid",
+            "add_valid_class",
+            "is-valid",
+            form=valid_form,
+        )
+        assertIn('class="is-valid"', valid_res)
+        assertNotIn("is-invalid", valid_res)
+
+        invalid_form = self._err_form()
+        invalid_res = render_field(
+            "simple",
+            "add_error_class",
+            "is-invalid",
+            "add_valid_class",
+            "is-valid",
+            form=invalid_form,
+        )
+        assertIn('class="is-invalid"', invalid_res)
+        assertNotIn("is-valid", invalid_res)
+
+    def test_valid_class_silence_without_field(self):
+        res = render_field("nothing", "add_valid_class", "is-valid")
+        self.assertEqual(res, "")
+
 
 class SilenceTest(TestCase):
     def test_silence_without_field(self):
@@ -425,6 +473,29 @@ class RenderFieldWidgetClassesTest(TestCase):
             WIDGET_REQUIRED_CLASS="required_class",
         )
         assertIn('class="blue required_class"', res)
+
+    def test_use_widget_valid_class_unbound(self):
+        res = render_form(
+            "{% render_field form.simple %}",
+            WIDGET_VALID_CLASS="valid_class",
+        )
+        assertNotIn("valid_class", res)
+
+    def test_use_widget_valid_class_bound_valid(self):
+        res = render_form(
+            "{% render_field form.simple %}",
+            form=MyForm({"simple": "ok"}),
+            WIDGET_VALID_CLASS="valid_class",
+        )
+        assertIn('class="valid_class"', res)
+
+    def test_use_widget_valid_class_bound_invalid(self):
+        res = render_form(
+            "{% render_field form.simple %}",
+            form=MyForm({}),
+            WIDGET_VALID_CLASS="valid_class",
+        )
+        assertNotIn("valid_class", res)
 
 
 class RenderFieldTagFieldReuseTest(TestCase):
