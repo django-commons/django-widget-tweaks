@@ -105,12 +105,13 @@ Example:
 
 
 For fields rendered with ``{% render_field %}`` tag it is possible
-to set error class and required fields class by using
-``WIDGET_ERROR_CLASS`` and  ``WIDGET_REQUIRED_CLASS`` template variables:
+to set error, valid and required fields classes by using
+``WIDGET_ERROR_CLASS``, ``WIDGET_VALID_CLASS`` and ``WIDGET_REQUIRED_CLASS``
+template variables:
 
 .. code-block:: html+django
 
-    {% with WIDGET_ERROR_CLASS='my_error' WIDGET_REQUIRED_CLASS='my_required' %}
+    {% with WIDGET_ERROR_CLASS='my_error' WIDGET_VALID_CLASS='my_valid' WIDGET_REQUIRED_CLASS='my_required' %}
         {% render_field form.field1 %}
         {% render_field form.field2 %}
         {% render_field form.field3 %}
@@ -238,6 +239,21 @@ Example:
 
     <!-- add 'error-border' css class on field error -->
     {{ form.title|add_error_class:"error-border" }}
+
+add_valid_class
+---------------
+
+The same as 'add_class' but adds css class only when the form is bound and
+validation succeeded for the field (field.errors is empty).
+
+Example:
+
+.. code-block:: html+django
+
+    {% load widget_tweaks %}
+
+    <!-- add 'is-valid' css class on bound valid field -->
+    {{ form.title|add_valid_class:"is-valid" }}
 
 add_error_attr
 --------------
